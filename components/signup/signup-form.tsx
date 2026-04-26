@@ -4,13 +4,14 @@ import { useState, useCallback } from "react"
 import { GraduationCap, ArrowLeft } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { signUpUser } from "@/lib/actions/auth"
 import { ProgressBar } from "./progress-bar"
 import { StepAccount } from "./step-account"
 import { StepProfile } from "./step-profile"
 import { StepVerification } from "./step-verification"
 
 interface SignupData {
-  username: string
+  email: string
   password: string
   confirmPassword: string
   nickname: string
@@ -27,9 +28,10 @@ export function SignupForm() {
   const [currentStep, setCurrentStep] = useState(1)
   const [isLoading, setIsLoading] = useState(false)
   const [slideDirection, setSlideDirection] = useState<"left" | "right">("left")
+  const [error, setError] = useState<string>("")
   
   const [formData, setFormData] = useState<SignupData>({
-    username: "",
+    email: "",
     password: "",
     confirmPassword: "",
     nickname: "",
@@ -55,18 +57,63 @@ export function SignupForm() {
 
   const handleComplete = async () => {
     setIsLoading(true)
-    // 회원가입 API 호출 시뮬레이션
-    await new Promise((resolve) => setTimeout(resolve, 1500))
-    setIsLoading(false)
-    router.push("/?signup=success")
+    setError("")
+    
+    try {
+      const result = await signUpUser({
+        email: formData.email,
+        password: formData.password,
+        nickname: formData.nickname,
+        selectedCharacter: formData.selectedCharacter,
+        department: formData.department,
+        grade: formData.grade,
+        studentIdImage: formData.studentIdImage,
+      })
+
+      if (!result.success) {
+        setError(result.error || "회원가입에 실패했습니다")
+        setIsLoading(false)
+        return
+      }
+
+      // 회원가입 성공
+      router.push("/?signup=success")
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : "알 수 없는 오류가 발생했습니다"
+      setError(errorMessage)
+      setIsLoading(false)
+    }
   }
 
   const handleSkip = async () => {
     setIsLoading(true)
-    // 인증 스킵하고 가입 완료
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-    setIsLoading(false)
-    router.push("/?signup=success")
+    setError("")
+    
+    try {
+      // 학교 인증 스킵하고 가입 완료
+      const result = await signUpUser({
+        email: formData.email,
+        password: formData.password,
+        nickname: formData.nickname,
+        selectedCharacter: formData.selectedCharacter,
+        department: "", // 인증 스킵
+        grade: "",
+        studentIdImage: null,
+      })
+
+      if (!result.success) {
+        setError(result.error || "회원가입에 실패했습니다")
+        setIsLoading(false)
+        return
+      }
+
+      // 회원가입 성공
+      router.push("/?signup=success")
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : "알 수 없는 오류가 발생했습니다"
+      setError(errorMessage)
+      setIsLoading(false)
+    }
   }
 
   return (
@@ -98,6 +145,11 @@ export function SignupForm() {
 
         {/* 스텝 컨텐츠 (슬라이드 애니메이션) */}
         <div className="flex-1 flex items-start justify-center pt-4 overflow-hidden">
+          {error && (
+            <div className="absolute top-20 left-6 right-6 p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm z-10">
+              {error}
+            </div>
+          )}
           <div
             className={`
               w-full max-w-sm transition-all duration-300 ease-out
@@ -108,7 +160,7 @@ export function SignupForm() {
             {currentStep === 1 && (
               <StepAccount
                 data={{
-                  username: formData.username,
+                  email: formData.email,
                   password: formData.password,
                   confirmPassword: formData.confirmPassword,
                 }}

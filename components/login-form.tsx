@@ -3,18 +3,38 @@
 import { useState } from "react"
 import { Eye, EyeOff, User, Lock, GraduationCap } from "lucide-react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { signInUser } from "@/lib/actions/auth"
 
 export function LoginForm() {
+  const router = useRouter()
   const [showPassword, setShowPassword] = useState(false)
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState("")
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setError("")
     setIsLoading(true)
-    // 로그인 로직 구현
-    setTimeout(() => setIsLoading(false), 1500)
+
+    try {
+      const result = await signInUser(email.trim(), password)
+
+      if (!result.success) {
+        setError(result.error || "로그인에 실패했습니다")
+        setIsLoading(false)
+        return
+      }
+
+      router.replace("/main")
+    } catch (err) {
+      const errorMessage =
+        err instanceof Error ? err.message : "로그인 중 오류가 발생했습니다"
+      setError(errorMessage)
+      setIsLoading(false)
+    }
   }
 
   return (
@@ -34,14 +54,19 @@ export function LoginForm() {
 
       {/* 로그인 폼 */}
       <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-5">
-        {/* 이메일/아이디 입력 */}
+        {error && (
+          <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">
+            {error}
+          </div>
+        )}
+        {/* 이메일 입력 */}
         <div className="relative group">
           <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
             <User className="h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
           </div>
           <input
-            type="text"
-            placeholder="아이디 또는 이메일"
+            type="email"
+            placeholder="이메일"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="w-full pl-12 pr-4 py-4 bg-card border-2 border-input rounded-2xl 

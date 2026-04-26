@@ -53,7 +53,7 @@ export default function HomePage() {
           setProfile(profileData)
         }
 
-        // 오늘 할 일 가져오기
+        // 데드라인이 임박한 앞으로의 할 일 3개 가져오기
         const today = new Date().toISOString().split("T")[0]
         const { data: todosData } = await supabase
           .from("todos")
@@ -62,11 +62,15 @@ export default function HomePage() {
             title,
             is_completed,
             priority,
+            due_date,
             category:categories(name, color)
           `)
           .eq("user_id", user.id)
-          .or(`due_date.eq.${today},due_date.is.null`)
-          .order("created_at", { ascending: false })
+          .eq("is_completed", false)
+          .gte("due_date", today)
+          .not("due_date", "is", null)
+          .order("due_date", { ascending: true })
+          .limit(3)
 
         if (todosData) {
           setTodos(todosData)

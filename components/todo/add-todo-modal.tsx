@@ -52,6 +52,17 @@ export function AddTodoModal({ isOpen, onClose, onAdd, categories }: AddTodoModa
 
   if (!isOpen) return null
 
+  const formatDateLabel = (value: string) => {
+    if (!value) return "날짜를 선택해주세요"
+    const date = new Date(value)
+    return date.toLocaleDateString("ko-KR", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      weekday: "short",
+    })
+  }
+
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center">
       <div className="bg-card w-full max-w-md rounded-t-3xl sm:rounded-2xl p-6 animate-slide-in-left">
@@ -90,15 +101,36 @@ export function AddTodoModal({ isOpen, onClose, onAdd, categories }: AddTodoModa
             />
           </div>
 
-          {/* 날짜 선택 */}
-          <div className="flex items-center gap-2">
-            <Calendar className="w-5 h-5 text-muted-foreground" />
-            <input
-              type="date"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-              className="flex-1 px-3 py-2 bg-background border-2 border-input rounded-xl text-sm text-foreground focus:outline-none focus:border-primary transition-colors"
-            />
+          {/* 데드라인 선택 */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Calendar className="w-4 h-4" />
+              <span>데드라인</span>
+            </div>
+            <div className="w-full px-4 py-3 rounded-xl border-2 border-input bg-background transition-colors hover:border-primary/70">
+              <p className={`text-sm font-medium ${dueDate ? "text-foreground" : "text-muted-foreground"}`}>
+                {formatDateLabel(dueDate)}
+              </p>
+              <p className="text-xs text-muted-foreground mt-0.5 mb-2">
+                날짜를 선택하세요
+              </p>
+              <input
+                type="date"
+                value={dueDate}
+                min={new Date().toISOString().split("T")[0]}
+                onChange={(e) => setDueDate(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-input bg-background text-sm text-foreground focus:outline-none focus:border-primary"
+              />
+            </div>
+            {dueDate && (
+              <button
+                type="button"
+                onClick={() => setDueDate("")}
+                className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+              >
+                데드라인 지우기
+              </button>
+            )}
           </div>
 
           {/* 우선순위 */}

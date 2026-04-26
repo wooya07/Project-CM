@@ -9,6 +9,7 @@ interface Todo {
   title: string
   is_completed: boolean
   priority: "low" | "medium" | "high"
+  due_date: string | null
   category?: {
     name: string
     color: string
@@ -30,12 +31,22 @@ export function TodayTodos({ todos, onToggle }: TodayTodosProps) {
   const completedCount = todos.filter(t => t.is_completed).length
   const totalCount = todos.length
 
+  const formatDeadline = (dateString: string | null) => {
+    if (!dateString) return "데드라인 없음"
+    const date = new Date(dateString)
+    return date.toLocaleDateString("ko-KR", {
+      month: "long",
+      day: "numeric",
+      weekday: "short",
+    })
+  }
+
   return (
     <div className="bg-card rounded-2xl p-5 shadow-sm border border-border">
       {/* 헤더 */}
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h3 className="text-base font-bold text-foreground">오늘의 할 일</h3>
+          <h3 className="text-base font-bold text-foreground">앞으로의 할 일</h3>
           <p className="text-xs text-muted-foreground mt-0.5">
             {completedCount}/{totalCount} 완료
           </p>
@@ -53,7 +64,7 @@ export function TodayTodos({ todos, onToggle }: TodayTodosProps) {
       {todos.length === 0 ? (
         <div className="py-8 text-center">
           <p className="text-sm text-muted-foreground mb-3">
-            오늘 할 일이 없어요
+            할 일이 없어요
           </p>
           <Link
             href="/main/todo"
@@ -65,7 +76,7 @@ export function TodayTodos({ todos, onToggle }: TodayTodosProps) {
         </div>
       ) : (
         <ul className="space-y-2">
-          {todos.slice(0, 5).map((todo) => (
+          {todos.slice(0, 3).map((todo) => (
             <li key={todo.id}>
               <button
                 onClick={() => onToggle(todo.id, !todo.is_completed)}
@@ -104,14 +115,24 @@ export function TodayTodos({ todos, onToggle }: TodayTodosProps) {
                     {todo.title}
                   </p>
                   {todo.category && (
-                    <span 
-                      className="inline-block mt-1 text-xs px-2 py-0.5 rounded-full"
-                      style={{ 
-                        backgroundColor: `${todo.category.color}20`,
-                        color: todo.category.color 
-                      }}
-                    >
-                      {todo.category.name}
+                    <div className="mt-1 flex items-center gap-1.5 flex-wrap">
+                      <span 
+                        className="inline-block text-xs px-2 py-0.5 rounded-full"
+                        style={{ 
+                          backgroundColor: `${todo.category.color}20`,
+                          color: todo.category.color 
+                        }}
+                      >
+                        {todo.category.name}
+                      </span>
+                      <span className="inline-block text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                        {formatDeadline(todo.due_date)}
+                      </span>
+                    </div>
+                  )}
+                  {!todo.category && (
+                    <span className="inline-block mt-1 text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                      {formatDeadline(todo.due_date)}
                     </span>
                   )}
                 </div>

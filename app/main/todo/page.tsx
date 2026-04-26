@@ -1,10 +1,11 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Plus, Check, Folder, ChevronDown, Trash2 } from "lucide-react"
+import { Plus, Check, Folder, ChevronDown, Trash2, Pencil } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { AddTodoModal } from "@/components/todo/add-todo-modal"
 import { AddCategoryModal } from "@/components/todo/add-category-modal"
+import { EditTodoModal } from "@/components/todo/edit-todo-modal"
 
 interface Category {
   id: string
@@ -36,6 +37,8 @@ export default function TodoPage() {
   const [showAddTodo, setShowAddTodo] = useState(false)
   const [showAddCategory, setShowAddCategory] = useState(false)
   const [showCategoryFilter, setShowCategoryFilter] = useState(false)
+  const [showEditTodo, setShowEditTodo] = useState(false)
+  const [editingTodo, setEditingTodo] = useState<Todo | null>(null)
   const [loading, setLoading] = useState(true)
 
   const supabase = createClient()
@@ -187,6 +190,36 @@ export default function TodoPage() {
     }
   }
 
+  const handleOpenEditTodo = (todo: Todo) => {
+    setEditingTodo(todo)
+    setShowEditTodo(true)
+  }
+
+  const handleUpdateTodo = async (
+    id: string,
+    todoData: {
+      title: string
+      description: string
+      priority: "low" | "medium" | "high"
+      due_date: string | null
+      category_id: string | null
+    }
+  ) => {
+    const { data, error } = await supabase
+      .from("todos")
+      .update(todoData)
+      .eq("id", id)
+      .select(`
+        *,
+        category:categories(id, name, color)
+      `)
+      .single()
+
+    if (!error && data) {
+      setTodos((prev) => prev.map((todo) => (todo.id === id ? data : todo)))
+    }
+  }
+
   // 필터링된 할 일 목록
   const filteredTodos = selectedCategory
     ? todos.filter(todo => todo.category_id === selectedCategory)
@@ -319,12 +352,20 @@ export default function TodoPage() {
                       )}
                     </div>
                   </div>
-                  <button
-                    onClick={() => handleDeleteTodo(todo.id)}
-                    className="p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => handleOpenEditTodo(todo)}
+                      className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => handleDeleteTodo(todo.id)}
+                      className="p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -354,12 +395,20 @@ export default function TodoPage() {
                       {todo.title}
                     </p>
                   </div>
-                  <button
-                    onClick={() => handleDeleteTodo(todo.id)}
-                    className="p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => handleOpenEditTodo(todo)}
+                      className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-lg transition-colors"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => handleDeleteTodo(todo.id)}
+                      className="p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -402,6 +451,16 @@ export default function TodoPage() {
         isOpen={showAddCategory}
         onClose={() => setShowAddCategory(false)}
         onAdd={handleAddCategory}
+      />
+      <EditTodoModal
+        isOpen={showEditTodo}
+        todo={editingTodo}
+        categories={categories}
+        onClose={() => {
+          setShowEditTodo(false)
+          setEditingTodo(null)
+        }}
+        onUpdate={handleUpdateTodo}
       />
     </div>
   )

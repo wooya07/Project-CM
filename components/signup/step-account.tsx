@@ -1,11 +1,11 @@
 "use client"
 
 import { useState } from "react"
-import { User, Lock, Eye, EyeOff, AlertCircle, Check } from "lucide-react"
+import { Mail, Lock, Eye, EyeOff, AlertCircle, Check } from "lucide-react"
 
 interface StepAccountProps {
   data: {
-    username: string
+    email: string
     password: string
     confirmPassword: string
   }
@@ -18,9 +18,9 @@ export function StepAccount({ data, onUpdate, onNext }: StepAccountProps) {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
-  const validateUsername = (username: string) => {
-    const regex = /^[a-zA-Z0-9_]{4,20}$/
-    return regex.test(username)
+  const validateEmail = (email: string) => {
+    const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    return regex.test(email)
   }
 
   const validatePassword = (password: string) => {
@@ -29,12 +29,11 @@ export function StepAccount({ data, onUpdate, onNext }: StepAccountProps) {
 
   const handleNext = () => {
     const newErrors: Record<string, string> = {}
-    console.log("Validating data:", data)
 
-    if (!data.username) {
-      newErrors.username = "아이디를 입력해주세요"
-    } else if (!validateUsername(data.username)) {
-      newErrors.username = "아이디는 4-20자의 영문, 숫자, 밑줄만 가능합니다"
+    if (!data.email) {
+      newErrors.email = "이메일을 입력해주세요"
+    } else if (!validateEmail(data.email)) {
+      newErrors.email = "올바른 이메일 형식을 입력해주세요"
     }
 
     if (!data.password) {
@@ -68,33 +67,33 @@ export function StepAccount({ data, onUpdate, onNext }: StepAccountProps) {
         <p className="text-sm text-muted-foreground">캠피에서 사용할 계정 정보를 입력해주세요</p>
       </div>
 
-      {/* 아이디 입력 */}
+      {/* 이메일 입력 */}
       <div className="space-y-2">
         <div className="relative group">
           <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-            <User className="h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
+            <Mail className="h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
           </div>
           <input
-            type="text"
-            placeholder="아이디 (4-20자, 영문/숫자/밑줄)"
-            value={data.username}
+            type="email"
+            placeholder="이메일 주소"
+            value={data.email}
             onChange={(e) => {
-              onUpdate({ username: e.target.value })
-              if (errors.username) setErrors({ ...errors, username: "" })
+              onUpdate({ email: e.target.value })
+              if (errors.email) setErrors({ ...errors, email: "" })
             }}
             className={`
               w-full pl-12 pr-4 py-4 bg-card border-2 rounded-2xl 
               text-foreground placeholder:text-muted-foreground
               focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20
               transition-all duration-200
-              ${errors.username ? "border-red-400" : "border-input"}
+              ${errors.email ? "border-red-400" : "border-input"}
             `}
           />
         </div>
-        {errors.username && (
+        {errors.email && (
           <p className="flex items-center gap-1 text-xs text-red-500 pl-1">
             <AlertCircle className="w-3 h-3" />
-            {errors.username}
+            {errors.email}
           </p>
         )}
       </div>
@@ -149,7 +148,6 @@ export function StepAccount({ data, onUpdate, onNext }: StepAccountProps) {
             value={data.confirmPassword}
             onChange={(e) => {
               onUpdate({ confirmPassword: e.target.value })
-              if (errors.confirmPassword) setErrors({ ...errors, confirmPassword: "" })
             }}
             className={`
               w-full pl-12 pr-12 py-4 bg-card border-2 rounded-2xl 
