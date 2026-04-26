@@ -1,0 +1,201 @@
+"use client"
+
+import { useState } from "react"
+import { X, Calendar, Flag, Folder } from "lucide-react"
+
+interface Category {
+  id: string
+  name: string
+  color: string
+}
+
+interface AddTodoModalProps {
+  isOpen: boolean
+  onClose: () => void
+  onAdd: (todo: {
+    title: string
+    description: string
+    priority: "low" | "medium" | "high"
+    due_date: string | null
+    category_id: string | null
+  }) => void
+  categories: Category[]
+}
+
+export function AddTodoModal({ isOpen, onClose, onAdd, categories }: AddTodoModalProps) {
+  const [title, setTitle] = useState("")
+  const [description, setDescription] = useState("")
+  const [priority, setPriority] = useState<"low" | "medium" | "high">("medium")
+  const [dueDate, setDueDate] = useState("")
+  const [categoryId, setCategoryId] = useState<string | null>(null)
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!title.trim()) return
+
+    onAdd({
+      title: title.trim(),
+      description: description.trim(),
+      priority,
+      due_date: dueDate || null,
+      category_id: categoryId,
+    })
+
+    // Reset form
+    setTitle("")
+    setDescription("")
+    setPriority("medium")
+    setDueDate("")
+    setCategoryId(null)
+    onClose()
+  }
+
+  if (!isOpen) return null
+
+  return (
+    <div className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center">
+      <div className="bg-card w-full max-w-md rounded-t-3xl sm:rounded-2xl p-6 animate-slide-in-left">
+        {/* 헤더 */}
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-lg font-bold text-foreground">새 할 일 추가</h2>
+          <button
+            onClick={onClose}
+            className="p-2 rounded-full hover:bg-muted transition-colors"
+          >
+            <X className="w-5 h-5 text-muted-foreground" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* 제목 */}
+          <div>
+            <input
+              type="text"
+              placeholder="할 일을 입력하세요"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="w-full px-4 py-3 bg-background border-2 border-input rounded-xl text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors"
+              autoFocus
+            />
+          </div>
+
+          {/* 설명 */}
+          <div>
+            <textarea
+              placeholder="설명 (선택사항)"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={2}
+              className="w-full px-4 py-3 bg-background border-2 border-input rounded-xl text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors resize-none"
+            />
+          </div>
+
+          {/* 날짜 선택 */}
+          <div className="flex items-center gap-2">
+            <Calendar className="w-5 h-5 text-muted-foreground" />
+            <input
+              type="date"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+              className="flex-1 px-3 py-2 bg-background border-2 border-input rounded-xl text-sm text-foreground focus:outline-none focus:border-primary transition-colors"
+            />
+          </div>
+
+          {/* 우선순위 */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Flag className="w-4 h-4" />
+              <span>우선순위</span>
+            </div>
+            <div className="flex gap-2">
+              {(["low", "medium", "high"] as const).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setPriority(p)}
+                  className={`
+                    flex-1 py-2 px-3 rounded-xl text-sm font-medium transition-all
+                    ${priority === p 
+                      ? p === "high" 
+                        ? "bg-red-100 text-red-600 border-2 border-red-300" 
+                        : p === "medium" 
+                          ? "bg-yellow-100 text-yellow-600 border-2 border-yellow-300"
+                          : "bg-blue-100 text-blue-600 border-2 border-blue-300"
+                      : "bg-muted text-muted-foreground border-2 border-transparent"
+                    }
+                  `}
+                >
+                  {p === "high" ? "높음" : p === "medium" ? "보통" : "낮음"}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* 카테고리 */}
+          {categories.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Folder className="w-4 h-4" />
+                <span>카테고리</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCategoryId(null)}
+                  className={`
+                    py-2 px-3 rounded-xl text-sm font-medium transition-all
+                    ${categoryId === null 
+                      ? "bg-primary text-primary-foreground" 
+                      : "bg-muted text-muted-foreground"
+                    }
+                  `}
+                >
+                  없음
+                </button>
+                {categories.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setCategoryId(cat.id)}
+                    className={`
+                      py-2 px-3 rounded-xl text-sm font-medium transition-all
+                      ${categoryId === cat.id 
+                        ? "border-2" 
+                        : "bg-muted text-muted-foreground"
+                      }
+                    `}
+                    style={categoryId === cat.id ? {
+                      backgroundColor: `${cat.color}20`,
+                      color: cat.color,
+                      borderColor: cat.color
+                    } : {}}
+                  >
+                    {cat.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 버튼 */}
+          <div className="flex gap-3 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 py-3 px-4 rounded-xl font-medium text-muted-foreground bg-muted hover:bg-muted/80 transition-colors"
+            >
+              취소
+            </button>
+            <button
+              type="submit"
+              disabled={!title.trim()}
+              className="flex-1 py-3 px-4 rounded-xl font-bold text-primary-foreground bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              추가
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
